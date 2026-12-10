@@ -1,25 +1,41 @@
 name: Build APK
+
 on:
-  workflow_dispatch:
   push:
+    branches: [ main ]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Unzip project
-        run: unzip -o project.zip -d proj
+        run: unzip -q project.zip -d proj
+
+      - name: Set app name
+        run: |
+          sed -i 's/android:label="NovaHome"/android:label="Nova Launcher"/' proj/app/src/main/AndroidManifest.xml
+          grep -n "android:label" proj/app/src/main/AndroidManifest.xml
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - name: Build
-        run: cd proj && gradle assembleDebug --no-daemon
+
+      - name: Build debug APK
+        working-directory: proj
+        run: gradle assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
-          name: NovaHome-apk
+          name: NovaHome-debug-apk
           path: proj/app/build/outputs/apk/debug/*.apk
-          
